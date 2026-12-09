@@ -6,7 +6,7 @@ let SEL = { filterMoods: [], search: '' };
 let FORM = null;         // 登録・編集中の下書き（スポット1件分）
 let FORM_CANDS = null;   // 候補が複数出たときの一覧
 
-const NAV = [['list','一覧','📍'],['add','追加','＋'],['suggest','提案','🧭'],['settings','設定','⚙']];
+const NAV = [['suggest','検索','🧭'],['list','一覧','📍'],['add','追加','＋'],['settings','設定','⚙']];
 
 function render(){
   const info = $('#hdr-info');
@@ -43,7 +43,7 @@ function goTab(t){
 
 function navHTML(){
   return NAV.map(([t,label,icon]) => `
-    <button class="navbtn ${TAB===t?'active':''}" onclick="goTab('${t}')">
+    <button class="navbtn ${t==='add'?'navbtn-add':''} ${TAB===t?'active':''}" onclick="goTab('${t}')">
       <span class="navicon">${icon}</span><span class="navlabel">${label}</span>
     </button>`).join('');
 }

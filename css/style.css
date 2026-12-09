@@ -34,6 +34,18 @@ h3{font-size:1rem;}
 .navbtn .navicon{font-size:1.2rem;}
 .navbtn.active{color:var(--pri-dark); font-weight:600;}
 
+/* 「追加」だけを、下部ナビ中央に浮かぶ丸いボタンとして強調する */
+.navbtn-add{position:relative;}
+.navbtn-add .navicon{
+  width:46px; height:46px; margin-top:-22px; font-size:1.4rem; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(145deg, var(--pri), var(--pri-dark));
+  color:#fff; border-radius:50%;
+  box-shadow:0 4px 10px rgba(224,112,63,.45), 0 0 0 4px #fff;
+}
+.navbtn-add .navlabel{color:var(--pri-dark); font-weight:600;}
+.navbtn-add.active .navicon{box-shadow:0 2px 6px rgba(224,112,63,.45), 0 0 0 4px #fff;}
+
 .fld{
   width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:10px;
   font-size:.95rem; background:#fff; color:var(--fg);
