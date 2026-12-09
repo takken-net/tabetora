@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e0703f">
+<title>タベトラ</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="タベトラ">
+<link rel="stylesheet" href="./css/style.css?v=6">
+</head>
+<body>
+
+<header id="hdr">
+  <h1>タベトラ</h1>
+  <span class="mini" id="hdr-info"></span>
+</header>
+
+<main id="view"></main>
+
+<nav id="nav"></nav>
+
+<!-- 読み込み順に依存関係があります。並べ替えないでください。 -->
+<script src="js/01-utils.js?v=6"></script>     <!-- 定数・ユーティリティ -->
+<script src="js/02-storage.js?v=6"></script>   <!-- データ定義・保存・読み込み -->
+<script src="js/03-places.js?v=6"></script>    <!-- Places API 連携 -->
+<script src="js/04-share.js?v=6"></script>     <!-- 共有シートからの登録 -->
+<script src="js/05-ui.js?v=6"></script>        <!-- 画面 -->
+<script src="js/06-gourmet.js?v=6"></script>   <!-- タベタン連携（道中グルメ） -->
+<script src="js/07-routes.js?v=6"></script>    <!-- Routes API 連携 -->
+<script src="js/08-suggest.js?v=6"></script>   <!-- 提案画面 -->
+<script src="js/09-boot.js?v=6"></script>      <!-- 起動 -->
+</body>
+</html>
