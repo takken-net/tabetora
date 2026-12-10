@@ -58,6 +58,10 @@ function runGourmetSearch(){
   });
   GOURMET.results = list;
   render();
+  /* ボタンを押しても画面の下の方に追加されるだけで分かりづらいので、
+     結果（または案内メッセージ）が見える位置まで自動でスクロールする */
+  const panel = document.getElementById('gourmet-panel');
+  if(panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function gourmetPanelHTML(){
@@ -67,7 +71,7 @@ function gourmetPanelHTML(){
     ? `🍴 ${esc(GOURMET.centers[0].label)} 周辺のグルメ`
     : `🍴 本日のリスト(${GOURMET.centers.length}地点)周辺のグルメ`;
   return `
-    <div class="note mt">
+    <div class="note mt" id="gourmet-panel">
       <div class="row between">
         <h3>${title}</h3>
         <button class="btn" onclick="closeGourmet()">閉じる</button>
