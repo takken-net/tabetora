@@ -114,7 +114,7 @@ function backupJSON(){
 function exportJSON(){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([backupJSON()], { type:'application/json' }));
-  a.download = `タベトラバックアップ_${today()}.json`;
+  a.download = `ヨリミチバックアップ_${today()}.json`;
   a.click();
   toast('バックアップを書き出しました（APIキーは含まれません）');
 }
