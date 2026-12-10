@@ -28,6 +28,7 @@ function seed(){
       apiKey: '',                 // Places API キー（リポジトリには絶対に置かない）
       dailyLimit: 100,            // アプリ側の自主上限（暴走を止める最後の砦）
       usage: { date: today(), n: 0 },
+      backupNudgeAt: 0,           // 直近でバックアップを促した件数（30件ごとの節目）
     },
     /* タベタンのバックアップJSONを読み込んだ内容（③連携）。
        ①の spots とは独立していて、設定タブから読み込む／消すだけ */
@@ -69,6 +70,7 @@ function migrate(){
   if(s.dailyLimit == null) s.dailyLimit = 100;
   if(s.usage      == null) s.usage = { date: today(), n: 0 };
   if(s.usage.date !== today()) s.usage = { date: today(), n: 0 };
+  if(s.backupNudgeAt == null) s.backupNudgeAt = 0;
 
   DB.spots = DB.spots.map(x => {
     const sp = newSpot(x);
@@ -110,6 +112,17 @@ function delSpot(id){
    ------------------------------------------------------------ */
 function backupJSON(){
   return JSON.stringify(DB, (k, v) => k === 'apiKey' ? '' : v, 2);
+}
+/** 登録件数が30件ごとの節目に達したら、バックアップ書き出しを促す */
+function maybeNudgeBackup(){
+  const n = DB.spots.length;
+  if(n === 0 || n % 30 !== 0) return;
+  if(DB.settings.backupNudgeAt === n) return;   // この節目は案内済み
+  DB.settings.backupNudgeAt = n;
+  save();
+  if(confirm(`登録が${n}件になりました。\n機種変更やブラウザのデータ削除で消えないよう、設定タブの「バックアップ」から書き出しておくことをおすすめします。\n\n今すぐ書き出しますか？`)){
+    exportJSON();
+  }
 }
 function exportJSON(){
   const a = document.createElement('a');

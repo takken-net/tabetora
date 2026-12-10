@@ -237,10 +237,12 @@ function saveForm(){
   FORM.sourceType = ($('#f-source')||{}).value || 'SNS';
   FORM.memo = (($('#f-memo')||{}).value || '').trim();
   FORM.imageUrl = (($('#f-image')||{}).value || '').trim();
+  const isNew = !DB.spots.some(x => x.id === FORM.id);
   putSpot(FORM);
   FORM = null; FORM_CANDS = null; TAB = 'list';
   save(); render();
   toast('登録しました');
+  if(isNew) maybeNudgeBackup();
 }
 
 /* ------------------------------------------------------------
