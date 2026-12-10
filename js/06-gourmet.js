@@ -1,46 +1,97 @@
 /* ============================================================
    6. タベタン連携（③ 道中グルメ）
 
-   提案結果の目的地（1件、または「本日のリスト」の複数件）を中心に、
    読み込み済みのタベタンのお店データから近いお店を探す。
    ①のスポットデータとは一切関係ない、独立した機能。
-
-   いまは各地点「周辺（半径◯km）」で探す簡易版。
-   地点間の移動ルート沿いでの検索は、Routes APIの経路（ポリライン）を
-   解析する実装が別途必要なため、将来の拡張として見送っている。
+   2つの探し方がある:
+     ・radius（周辺）: 候補1件の「グルメを探す」。目的地の周り半径◯km
+     ・route（ルート沿い）: 「本日のリスト」の「グルメを探す」。
+       出発地点→地点1→地点2…とつないだ実際の移動ルート（線）の
+       近く（◯km以内）にあるお店を探す。Routes APIで経路の形を取得し、
+       そこからの距離で判定する。
    ------------------------------------------------------------ */
 let GOURMET = {
-  centers: [],         // [{ lat, lng, label }, ...]
-  radiusKm: 1,
+  mode: 'radius',       // 'radius' | 'route'
+  centers: [],          // radius用: [{ lat, lng, label }, ...]
+  routePoints: null,    // route用: [{ lat, lng }, ...]（ルートの線）
+  radiusKm: 1,          // radius時は半径、route時は「ルートからの判定幅」
   results: null,
+  busy: false,
+  genreFilter: [],       // 選択中のタベタンジャンルid（空＝絞り込みなし）
 };
 
-/** 候補1件ぶんの「グルメを探す」 */
+function toggleGourmetGenre(id){
+  const i = GOURMET.genreFilter.indexOf(id);
+  if(i >= 0) GOURMET.genreFilter.splice(i, 1); else GOURMET.genreFilter.push(id);
+  render();
+}
+
+/** 候補1件ぶんの「グルメを探す」（目的地の周辺・半径検索） */
 function searchGourmetAround(spotId){
   const sp = spotOf(spotId);
   if(!sp || sp.lat == null) return;
+  GOURMET.mode = 'radius';
   GOURMET.centers = [{ lat: sp.lat, lng: sp.lng, label: sp.name }];
+  GOURMET.routePoints = null;
   runGourmetSearch();
 }
 
-/** 「本日のリスト」に入っている地点すべてで探す */
-function searchGourmetForPlan(){
-  const centers = PLAN.items
+/** 「本日のリスト」に入っている地点すべてで探す（ルート沿い検索）
+    出発地点が設定されていれば 出発地点→地点1→地点2… の順でつなぐ。
+    地点が1件しかなく、ルートが組めない場合は、その地点の周辺（半径）で代用する */
+async function searchGourmetForPlan(){
+  const stops = PLAN.items
     .map(id => spotOf(id))
     .filter(sp => sp && sp.lat != null)
     .map(sp => ({ lat: sp.lat, lng: sp.lng, label: sp.name }));
-  if(!centers.length){ alert('リストに位置情報のある地点がありません'); return; }
-  GOURMET.centers = centers;
-  runGourmetSearch();
+  if(!stops.length){ alert('リストに位置情報のある地点がありません'); return; }
+
+  const points = SUG.origin ? [SUG.origin, ...stops] : stops;
+  GOURMET.centers = stops;
+
+  if(points.length < 2){
+    // 2点に満たずルートが組めないので、周辺（半径）検索にフォールバック
+    GOURMET.mode = 'radius';
+    GOURMET.routePoints = null;
+    runGourmetSearch();
+    return;
+  }
+
+  if(GOURMET.mode !== 'route') GOURMET.radiusKm = 0.5;   // ルート沿い検索の推奨初期値
+  GOURMET.mode = 'route';
+  GOURMET.busy = true;
+  render();
+  try{
+    GOURMET.routePoints = await computeMultiLegRoutePoints(points, SUG.mode || 'DRIVE');
+    save();
+    runGourmetSearchRoute();
+  }catch(e){
+    alert('ルートの取得に失敗しました: ' + apiErrorHint(e));
+    save();
+  }finally{
+    GOURMET.busy = false;
+    render();
+  }
 }
 
 function setGourmetRadius(km){
-  GOURMET.radiusKm = Math.max(0.1, num(km));
-  runGourmetSearch();
+  GOURMET.radiusKm = Math.max(0.05, num(km));
+  if(GOURMET.mode === 'route') runGourmetSearchRoute();
+  else runGourmetSearch();
 }
 
-function closeGourmet(){ GOURMET.centers = []; GOURMET.results = null; render(); }
+function closeGourmet(){
+  GOURMET.centers = []; GOURMET.routePoints = null; GOURMET.results = null; GOURMET.mode = 'radius';
+  GOURMET.genreFilter = [];
+  render();
+}
 
+function scrollToGourmetPanel(){
+  const panel = document.getElementById('gourmet-panel');
+  if(panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** 周辺（半径）検索：候補地点ごとの直線距離で判定 */
 function runGourmetSearch(){
   const list = [];
   for(const sh of DB.tabetan.shops){
@@ -58,37 +109,79 @@ function runGourmetSearch(){
   });
   GOURMET.results = list;
   render();
-  /* ボタンを押しても画面の下の方に追加されるだけで分かりづらいので、
-     結果（または案内メッセージ）が見える位置まで自動でスクロールする */
-  const panel = document.getElementById('gourmet-panel');
-  if(panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollToGourmetPanel();
+}
+
+/** ルート沿い検索：ルートの線からの距離で判定 */
+function runGourmetSearchRoute(){
+  const list = [];
+  for(const sh of DB.tabetan.shops){
+    if(sh.lat == null || sh.lng == null) continue;
+    const m = distanceToPathMeters(sh, GOURMET.routePoints);
+    if(m != null && m/1000 <= GOURMET.radiusKm) list.push({ shop: sh, meters: m, near: '' });
+  }
+  list.sort((a,b) => {
+    const ra = num(a.shop.myRate) || num(a.shop.gRating) || 0;
+    const rb = num(b.shop.myRate) || num(b.shop.gRating) || 0;
+    return rb - ra || a.meters - b.meters;
+  });
+  GOURMET.results = list;
+  render();
+  scrollToGourmetPanel();
 }
 
 function gourmetPanelHTML(){
+  if(GOURMET.busy){
+    return `<div class="note mt" id="gourmet-panel"><p class="mini muted">ルートを取得中…</p></div>`;
+  }
   if(!GOURMET.centers.length) return '';
-  const list = GOURMET.results || [];
-  const title = GOURMET.centers.length === 1
-    ? `🍴 ${esc(GOURMET.centers[0].label)} 周辺のグルメ`
-    : `🍴 本日のリスト(${GOURMET.centers.length}地点)周辺のグルメ`;
+  const all = GOURMET.results || [];
+  const list = GOURMET.genreFilter.length
+    ? all.filter(x => (x.shop.genres || []).some(g => GOURMET.genreFilter.includes(g)))
+    : all;
+  const isRoute = GOURMET.mode === 'route';
+  const title = isRoute
+    ? `🍴 本日のルート沿いのグルメ`
+    : (GOURMET.centers.length === 1
+        ? `🍴 ${esc(GOURMET.centers[0].label)} 周辺のグルメ`
+        : `🍴 本日のリスト(${GOURMET.centers.length}地点)周辺のグルメ`);
   return `
     <div class="note mt" id="gourmet-panel">
       <div class="row between">
         <h3>${title}</h3>
         <button class="btn" onclick="closeGourmet()">閉じる</button>
       </div>
+      ${isRoute ? `<p class="mini muted mt-s">移動ルートの線から下の幅(km)以内にあるお店を表示しています。</p>` : ''}
       <div class="row gap mt-s">
-        <label class="mini">半径(km)</label>
-        <input class="fld" type="number" min="0.1" step="0.1" style="width:90px"
+        <label class="mini">${isRoute ? 'ルートからの判定幅(km)' : '半径(km)'}</label>
+        <input class="fld" type="number" min="0.05" step="0.1" style="width:90px"
                value="${GOURMET.radiusKm}" onchange="setGourmetRadius(this.value)">
       </div>
+      ${gourmetGenreChipsHTML(all)}
       ${!DB.tabetan.shops.length
         ? `<p class="mini muted mt-s">タベタンのデータが読み込まれていません。設定タブから読み込んでください。</p>`
-        : !list.length
-          ? `<p class="mini muted mt-s">半径内にお店が見つかりませんでした。半径を広げてみてください。</p>`
-          : ''}
+        : !all.length
+          ? `<p class="mini muted mt-s">${isRoute ? '判定幅' : '半径'}内にお店が見つかりませんでした。数値を広げてみてください。</p>`
+          : !list.length
+            ? `<p class="mini muted mt-s">選択したジャンルに合うお店はありませんでした。</p>`
+            : ''}
       <div class="cards mt-s">
         ${list.map(gourmetCardHTML).join('')}
       </div>
+    </div>`;
+}
+
+/** 検索結果に実際に出てきたジャンルだけを絞り込みチップとして出す */
+function gourmetGenreChipsHTML(all){
+  const presentIds = [...new Set(all.flatMap(x => x.shop.genres || []))];
+  const genres = DB.tabetan.genres.filter(g => presentIds.includes(g.id));
+  if(!genres.length) return '';
+  return `
+    <div class="chips mt-s">
+      ${genres.map(g => `
+        <button class="chip ${GOURMET.genreFilter.includes(g.id)?'on':''}" onclick="toggleGourmetGenre('${g.id}')">
+          ${g.icon || ''} ${esc(g.label)}
+        </button>`).join('')}
     </div>`;
 }
 
@@ -100,7 +193,9 @@ function gourmetCardHTML(x){
   }).filter(Boolean).join(' ');
   const rate = num(sh.myRate) || num(sh.gRating) || 0;
   const ml = mapLink(sh);
-  const nearLabel = GOURMET.centers.length > 1 ? `${esc(x.near)}から ` : '';
+  const isRoute = GOURMET.mode === 'route';
+  const nearLabel = !isRoute && GOURMET.centers.length > 1 ? `${esc(x.near)}から ` : '';
+  const distLabel = isRoute ? `ルートから${(x.meters/1000).toFixed(1)}km` : `${nearLabel}${(x.meters/1000).toFixed(1)}km`;
   return `
     <div class="card">
       <div class="row between">
@@ -108,7 +203,8 @@ function gourmetCardHTML(x){
         ${rate ? `<span class="mini">★${rate.toFixed(1)}</span>` : ''}
       </div>
       <p class="mini">${esc(sh.addr || '')}</p>
-      <p class="mini mt-s">${genres}${genres?' ・ ':''}${nearLabel}${(x.meters/1000).toFixed(1)}km</p>
+      <p class="mini mt-s">${genres}${genres?' ・ ':''}${distLabel}</p>
+      ${mapEmbedHTML(sh.lat, sh.lng, sh.placeId)}
       <div class="row gap mt-s">
         ${ml ? `<a class="btn" href="${esc(ml)}" target="_blank" rel="noopener">地図</a>` : ''}
         ${sh.tabelog ? `<a class="btn" href="${esc(sh.tabelog)}" target="_blank" rel="noopener">食べログ</a>` : ''}

@@ -63,3 +63,74 @@ async function computeTravelMinutes(origin, destinations, travelMode){
   }
   return out;
 }
+
+/* ------------------------------------------------------------
+   Compute Routes（経路のポリライン取得）
+
+   「本日のリスト」の地点を順番につないだ移動ルートの『線』を取得し、
+   その線の近くにあるタベタンのお店を探す（①ルート沿いグルメ検索）ために使う。
+   Matrixとは別エンドポイント・別フィールドマスクだが、同じRoutes API・
+   同じ無料枠（Essentials帯）の範囲内。
+   ------------------------------------------------------------ */
+const ROUTES_DIRECTIONS_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+const ROUTES_DIRECTIONS_FIELD_MASK = 'routes.polyline.encodedPolyline';
+
+/** Googleのエンコード済みポリライン文字列 → [{lat,lng}, ...] に戻す */
+function decodePolyline(encoded){
+  let index = 0, lat = 0, lng = 0;
+  const points = [];
+  while(index < encoded.length){
+    let shift = 0, result = 0, b;
+    do{ b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while(b >= 0x20);
+    lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+    shift = 0; result = 0;
+    do{ b = encoded.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while(b >= 0x20);
+    lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+
+    points.push({ lat: lat / 1e5, lng: lng / 1e5 });
+  }
+  return points;
+}
+
+/** 2点間の実際の移動ルートの形（点の並び）を1件取得する */
+async function computeRoutePolyline(origin, destination, travelMode){
+  const e = needKey(); if(e) throw e;
+  bumpUsage(1);
+  const res = await fetch(ROUTES_DIRECTIONS_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': DB.settings.apiKey,
+      'X-Goog-FieldMask': ROUTES_DIRECTIONS_FIELD_MASK,
+    },
+    body: JSON.stringify({
+      origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
+      destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
+      travelMode,
+    }),
+  });
+  if(!res.ok){
+    let detail = '';
+    try{ const j = await res.json(); detail = (j && j.error && j.error.message) || ''; }catch(err){}
+    const err = new Error(detail || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const route = data.routes && data.routes[0];
+  const enc = route && route.polyline && route.polyline.encodedPolyline;
+  return enc ? decodePolyline(enc) : [];
+}
+
+/** 地点を順番につないだ「本日の移動ルート」全体の点の並びをまとめて取得する
+    （区間ごとにAPIを呼び、つなぎ目の重複点を1つ間引いて連結する） */
+async function computeMultiLegRoutePoints(points, travelMode){
+  const all = [];
+  for(let i=0;i<points.length-1;i++){
+    const seg = await computeRoutePolyline(points[i], points[i+1], travelMode);
+    if(i > 0 && seg.length) seg.shift();
+    all.push(...seg);
+  }
+  return all;
+}

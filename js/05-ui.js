@@ -2,7 +2,7 @@
    5. 画面
    ============================================================ */
 let TAB = 'list';
-let SEL = { filterMoods: [], search: '' };
+let SEL = { filterMoods: [], search: '', visitFilter: 'all' };   // visitFilter: 'all' | 'todo' | 'done'
 let FORM = null;         // 登録・編集中の下書き（スポット1件分）
 let FORM_CANDS = null;   // 候補が複数出たときの一覧
 
@@ -57,6 +57,11 @@ function listHTML(){
       <input id="spot-search" class="fld" type="text" placeholder="名前・住所・メモで検索"
              value="${esc(SEL.search)}" oninput="filterSpots(this.value)">
       <div class="chips mt">
+        <button class="chip ${SEL.visitFilter==='all'?'on':''}" onclick="setVisitFilter('all')">すべて</button>
+        <button class="chip ${SEL.visitFilter==='todo'?'on':''}" onclick="setVisitFilter('todo')">📍 行きたい</button>
+        <button class="chip ${SEL.visitFilter==='done'?'on':''}" onclick="setVisitFilter('done')">✅ 行った</button>
+      </div>
+      <div class="chips mt-s">
         ${MOODS.map(m => `
           <button class="chip ${SEL.filterMoods.includes(m.id)?'on':''}" onclick="toggleFilterMood('${m.id}')">
             ${m.emoji} ${esc(m.label)}
@@ -72,11 +77,13 @@ function toggleFilterMood(id){
   if(i >= 0) SEL.filterMoods.splice(i,1); else SEL.filterMoods.push(id);
   render();
 }
+function setVisitFilter(v){ SEL.visitFilter = v; render(); }
 
 function visibleSpots(){
   const q = normName(SEL.search);
   return DB.spots
     .filter(sp => !SEL.filterMoods.length || sp.moods.some(m => SEL.filterMoods.includes(m)))
+    .filter(sp => SEL.visitFilter === 'all' || (SEL.visitFilter === 'done' ? sp.visited : !sp.visited))
     .filter(sp => !q || normName(sp.name+sp.addr+sp.memo).includes(q))
     .sort((a,b) => b.priority - a.priority || b.createdAt.localeCompare(a.createdAt));
 }
@@ -105,12 +112,59 @@ function spotCardHTML(sp){
       <p class="mini">${loc}</p>
       ${moods ? `<div class="chips mt-s">${moods}</div>` : ''}
       <p class="mini muted mt-s">${esc(sp.sourceType)}${sp.memo ? ' ・ ' + esc(sp.memo) : ''}</p>
+      ${mapEmbedHTML(sp.lat, sp.lng, sp.placeId)}
+      ${visitHTML(sp)}
       <div class="row gap mt-s">
         ${ml ? `<a class="btn" href="${esc(ml)}" target="_blank" rel="noopener">地図</a>` : ''}
         <button class="btn" onclick="openEdit('${sp.id}')">編集</button>
         <button class="btn danger" onclick="deleteSpot('${sp.id}')">削除</button>
       </div>
     </div>`;
+}
+
+/** 「行きたい／行った」の訪問記録。①の登録データ(①)とは別の、②の訪問ステータス */
+function visitHTML(sp){
+  if(!sp.visited){
+    return `
+      <div class="row gap mt-s">
+        <button class="chip" onclick="toggleVisited('${sp.id}')">📍 行きたい（タップで「行った」にする）</button>
+      </div>`;
+  }
+  return `
+    <div class="note mt-s">
+      <div class="row between">
+        <span class="chip on">✅ 行った</span>
+        <button class="btn" onclick="toggleVisited('${sp.id}')">「行きたい」に戻す</button>
+      </div>
+      <div class="row gap mt-s">
+        <label class="mini">訪問日</label>
+        <input class="fld" type="date" value="${esc(sp.visitedAt)}" onchange="setVisitDate('${sp.id}', this.value)">
+      </div>
+      <div class="stars mt-s">
+        ${[1,2,3,4,5].map(i => `<span class="${i<=sp.visitRating?'star on':'star'}" onclick="setVisitRating('${sp.id}', ${i})">★</span>`).join('')}
+      </div>
+      <textarea class="fld mt-s" rows="2" placeholder="感想メモ"
+                onchange="setVisitMemo('${sp.id}', this.value)">${esc(sp.visitMemo)}</textarea>
+    </div>`;
+}
+
+function toggleVisited(id){
+  const sp = spotOf(id); if(!sp) return;
+  sp.visited = !sp.visited;
+  if(sp.visited && !sp.visitedAt) sp.visitedAt = today();
+  putSpot(sp); save(); render();
+}
+function setVisitDate(id, v){
+  const sp = spotOf(id); if(!sp) return;
+  sp.visitedAt = v; putSpot(sp); save();
+}
+function setVisitRating(id, n){
+  const sp = spotOf(id); if(!sp) return;
+  sp.visitRating = num(n); putSpot(sp); save(); render();
+}
+function setVisitMemo(id, v){
+  const sp = spotOf(id); if(!sp) return;
+  sp.visitMemo = v; putSpot(sp); save();
 }
 
 function starsHTML(n){
@@ -267,6 +321,12 @@ function settingsHTML(){
         どちらも Google Cloud Console で有効化し、このキーの「APIの制限」に
         <b>Places API (New)</b> と <b>Routes API</b> の両方を許可してください。
         タベタンと同じキーを使う場合、Places APIの呼び出し回数は両アプリで合算されます。
+      </p>
+      <p class="mini muted mt-s">
+        各カードに出る簡易地図には、別の <b>Maps Embed API</b> を使います。
+        無料で回数制限もありませんが、Google Cloud Console で個別に有効化し、
+        このキーの「APIの制限」に <b>Maps Embed API</b> も追加してください。
+        有効化していない間は、地図の部分は表示されません。
       </p>
 
       <label class="lbl mt">1日の取得上限（自主制限・Places/Routes合算）</label>

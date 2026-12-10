@@ -49,6 +49,8 @@ function newSpot(o){
     sourceType: 'SNS', memo: '', imageUrl: '',
     moods: [], priority: 3,
     srcUrl: '',                  // 共有シートから登録した場合の元URL
+    /* --- 訪問記録（② 行きたい／行った） --- */
+    visited: false, visitedAt: '', visitRating: 0, visitMemo: '',
     createdAt: today(), updatedAt: today(),
   }, o||{});
 }

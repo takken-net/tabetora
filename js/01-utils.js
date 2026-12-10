@@ -37,6 +37,52 @@ function haversine(a, b){
   return Math.round(2*R_EARTH*Math.asin(Math.min(1, Math.sqrt(h))));
 }
 
+/* ------------------------------------------------------------
+   点と線分の距離（メートル近似）。ルート沿いグルメ検索で、
+   「お店がルートの線からどれくらい離れているか」を判定するのに使う。
+   緯度経度を、基準点まわりの平面（メートル換算）に投影してから
+   中学数学の「点と線分の最短距離」を計算する簡易版（数km圏内なら十分な精度）
+   ------------------------------------------------------------ */
+function pointToSegmentMeters(p, a, b){
+  const mPerDegLat = 111320;
+  const mPerDegLng = 111320 * Math.cos(toRad(a.lat));
+  const ax = 0, ay = 0;
+  const bx = (b.lng - a.lng) * mPerDegLng, by = (b.lat - a.lat) * mPerDegLat;
+  const px = (p.lng - a.lng) * mPerDegLng, py = (p.lat - a.lat) * mPerDegLat;
+  const abx = bx - ax, aby = by - ay;
+  const len2 = abx*abx + aby*aby;
+  const t = len2 ? Math.max(0, Math.min(1, ((px-ax)*abx + (py-ay)*aby) / len2)) : 0;
+  const cx = ax + t*abx, cy = ay + t*aby;
+  const dx = px - cx, dy = py - cy;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+/** path（[{lat,lng}, ...]）に沿った線への最短距離（メートル） */
+function distanceToPathMeters(p, path){
+  if(!path || path.length < 2) return null;
+  let min = Infinity;
+  for(let i=0;i<path.length-1;i++){
+    const d = pointToSegmentMeters(p, path[i], path[i+1]);
+    if(d < min) min = d;
+  }
+  return Math.round(min);
+}
+
+/* ------------------------------------------------------------
+   簡易マップ表示（④）: カードの中に、Googleの「埋め込み地図」を
+   小さく表示する。Maps Embed API（Places/Routesとは別のAPIなので、
+   Google Cloud側で別途「有効化」しないと表示されない）を使う。
+   無料・使用量の上限なし。APIキーが未設定、または緯度経度が
+   無い場所では、何も表示しない（iframeを出さない）
+   ------------------------------------------------------------ */
+function mapEmbedHTML(lat, lng, placeId){
+  if(lat == null || lng == null) return '';
+  const key = DB.settings && DB.settings.apiKey;
+  if(!key) return '';
+  const q = placeId ? `place_id:${placeId}` : `${lat},${lng}`;
+  const src = `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`;
+  return `<iframe class="map-embed mt-s" src="${src}" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+}
+
 function toast(msg){
   let t = $('#toast');
   if(!t){ t = document.createElement('div'); t.id='toast'; document.body.appendChild(t); }

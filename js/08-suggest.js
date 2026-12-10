@@ -197,6 +197,8 @@ function suggestResultsHTML(){
 function planPanelHTML(){
   if(!PLAN.items.length) return '';
   const items = PLAN.items.map(id => spotOf(id)).filter(Boolean);
+  const hasLatLng = items.filter(sp => sp.lat != null).length;
+  const willRoute = (SUG.origin ? 1 : 0) + hasLatLng >= 2;
   return `
     <div class="note mt">
       <h3>📋 本日のリスト(${items.length}件)</h3>
@@ -215,8 +217,14 @@ function planPanelHTML(){
             </div>
           </div>`).join('')}
       </div>
-      <button class="pri mt-s grow" onclick="searchGourmetForPlan()">🍴 リストの行き先ぜんぶでグルメを探す</button>
-      <p class="mini muted mt-s">地点間の移動ルート沿いでの検索ではなく、各地点の周辺（半径）をまとめて探す簡易版です。</p>
+      <button class="pri mt-s grow" onclick="searchGourmetForPlan()" ${GOURMET.busy?'disabled':''}>
+        ${GOURMET.busy ? 'ルート取得中…' : (willRoute ? '🍴 ルート沿いでグルメを探す' : '🍴 周辺でグルメを探す')}
+      </button>
+      <p class="mini muted mt-s">
+        ${willRoute
+          ? '出発地点から各地点へ実際に移動する道筋（ルート）沿いにあるお店を探します。'
+          : '出発地点が未設定、または地点が1件のみのため、その地点の周辺（半径）で探します。'}
+      </p>
     </div>`;
 }
 
@@ -234,6 +242,7 @@ function suggestCardHTML(r){
       <p class="mini">${esc(sp.addr || sp.typeJa || '')}</p>
       <p class="mini mt-s">${routeModeOf(SUG.mode).emoji} 約${r.minutes}分${r.meters!=null ? `・${(r.meters/1000).toFixed(1)}km` : ''}</p>
       ${moods ? `<div class="chips mt-s">${moods}</div>` : ''}
+      ${mapEmbedHTML(sp.lat, sp.lng, sp.placeId)}
       <div class="row gap mt-s">
         ${ml ? `<a class="btn" href="${esc(ml)}" target="_blank" rel="noopener">地図</a>` : ''}
         <button class="btn" onclick="openEdit('${sp.id}')">編集</button>
