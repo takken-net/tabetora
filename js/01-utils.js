@@ -12,6 +12,26 @@ const uid = p => p + '-' + Math.random().toString(36).slice(2,8);
 const today = () => { const d=new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 
+/** 'YYYY-MM-DD' から今日までの経過日数（不正な値はnull） */
+function daysSince(dateStr){
+  if(!dateStr) return null;
+  const d = new Date(dateStr + 'T00:00:00');
+  if(isNaN(d.getTime())) return null;
+  return Math.max(0, Math.round((new Date(today()+'T00:00:00') - d) / 86400000));
+}
+
+/** タベタン連携データの経過日数を注意書きとして表示するHTML（古いほど目立つ色に） */
+function tabetanFreshnessHTML(){
+  if(!DB.tabetan.shops.length) return '';
+  const d = daysSince(DB.tabetan.importedAt);
+  const stale = d != null && d >= 7;
+  const rel = d == null ? '' : (d === 0 ? '（今日）' : `（${d}日前）`);
+  return `<p class="mini ${stale ? 'warn' : 'muted'} mt-s">
+    タベタン連携データ: ${esc(DB.tabetan.importedAt)}時点${rel}読み込み
+    ${stale ? '／古くなっている可能性があります。タベタンの最新バックアップを読み込み直してください。' : ''}
+  </p>`;
+}
+
 /** 検索・重複判定に使う正規化（表記ゆれを吸収する） */
 function normName(s){
   return String(s??'')

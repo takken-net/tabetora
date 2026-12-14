@@ -152,6 +152,7 @@ function gourmetPanelHTML(){
         <button class="btn" onclick="closeGourmet()">閉じる</button>
       </div>
       ${isRoute ? `<p class="mini muted mt-s">移動ルートの線から下の幅(km)以内にあるお店を表示しています。</p>` : ''}
+      ${tabetanFreshnessHTML()}
       <div class="row gap mt-s">
         <label class="mini">${isRoute ? 'ルートからの判定幅(km)' : '半径(km)'}</label>
         <input class="fld" type="number" min="0.05" step="0.1" style="width:90px"

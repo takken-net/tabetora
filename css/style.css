@@ -60,6 +60,7 @@ textarea.fld{resize:vertical;}
 .mt{margin-top:14px;} .mt-s{margin-top:8px;}
 .mini{font-size:.8rem;}
 .muted{color:var(--muted);}
+.warn{color:#b45309;font-weight:600;}
 .ng{color:var(--danger);}
 .okmsg{color:var(--ok);}
 

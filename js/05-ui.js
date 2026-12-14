@@ -357,8 +357,9 @@ function settingsHTML(){
         ${DB.tabetan.shops.length ? `<button class="btn danger" onclick="clearTabetanData()">消す</button>` : ''}
       </div>
       <p class="mini muted mt-s">
-        ${DB.tabetan.shops.length ? `読み込み済み: ${DB.tabetan.shops.length}件（${esc(DB.tabetan.importedAt)}）` : '未読み込み'}
+        ${DB.tabetan.shops.length ? `読み込み済み: ${DB.tabetan.shops.length}件` : '未読み込み'}
       </p>
+      ${tabetanFreshnessHTML()}
 
       <label class="lbl mt">初期化</label>
       <button class="btn danger" onclick="resetAll()">すべて削除する</button>
