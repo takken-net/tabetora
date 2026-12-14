@@ -80,6 +80,27 @@ function setGourmetRadius(km){
   else runGourmetSearch();
 }
 
+/** スライダーで選べる刻み（km）。500m・1km・3kmなど、体感で分かりやすい単位だけに絞っている */
+const GOURMET_RADIUS_STEPS = [0.3, 0.5, 1, 2, 3, 5, 10];
+
+function formatRadiusKm(km){
+  return km < 1 ? `${Math.round(km * 1000)}m` : `${km}km`;
+}
+
+/** 現在のradiusKmに一番近い刻みのインデックスを返す（保存値が刻み外でもスライダー位置を出せるように） */
+function gourmetRadiusStepIndex(km){
+  let bestI = 0, bestDiff = Infinity;
+  GOURMET_RADIUS_STEPS.forEach((v, i) => {
+    const diff = Math.abs(v - km);
+    if(diff < bestDiff){ bestDiff = diff; bestI = i; }
+  });
+  return bestI;
+}
+
+function setGourmetRadiusStep(idx){
+  setGourmetRadius(GOURMET_RADIUS_STEPS[num(idx)] ?? GOURMET.radiusKm);
+}
+
 function closeGourmet(){
   GOURMET.centers = []; GOURMET.routePoints = null; GOURMET.results = null; GOURMET.mode = 'radius';
   GOURMET.genreFilter = [];
@@ -154,9 +175,10 @@ function gourmetPanelHTML(){
       ${isRoute ? `<p class="mini muted mt-s">移動ルートの線から下の幅(km)以内にあるお店を表示しています。</p>` : ''}
       ${tabetanFreshnessHTML()}
       <div class="row gap mt-s">
-        <label class="mini">${isRoute ? 'ルートからの判定幅(km)' : '半径(km)'}</label>
-        <input class="fld" type="number" min="0.05" step="0.1" style="width:90px"
-               value="${GOURMET.radiusKm}" onchange="setGourmetRadius(this.value)">
+        <label class="mini">${isRoute ? 'ルートからの判定幅' : '半径'}</label>
+        <input class="radius-slider" type="range" min="0" max="${GOURMET_RADIUS_STEPS.length - 1}" step="1"
+               value="${gourmetRadiusStepIndex(GOURMET.radiusKm)}" oninput="setGourmetRadiusStep(this.value)">
+        <span class="mini radius-slider-val">${formatRadiusKm(GOURMET.radiusKm)}</span>
       </div>
       ${gourmetGenreChipsHTML(all)}
       ${!DB.tabetan.shops.length

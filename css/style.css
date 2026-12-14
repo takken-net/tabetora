@@ -61,6 +61,8 @@ textarea.fld{resize:vertical;}
 .mini{font-size:.8rem;}
 .muted{color:var(--muted);}
 .warn{color:#b45309;font-weight:600;}
+.radius-slider{flex:1;min-width:0;accent-color:var(--pri);}
+.radius-slider-val{min-width:3.5em;text-align:right;font-weight:600;}
 .ng{color:var(--danger);}
 .okmsg{color:var(--ok);}
 
