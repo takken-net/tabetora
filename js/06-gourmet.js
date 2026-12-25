@@ -180,7 +180,7 @@ function gourmetPanelHTML(){
                value="${gourmetRadiusStepIndex(GOURMET.radiusKm)}" oninput="setGourmetRadiusStep(this.value)">
         <span class="mini radius-slider-val">${formatRadiusKm(GOURMET.radiusKm)}</span>
       </div>
-      ${gourmetGenreChipsHTML(all)}
+      ${gourmetGenreChipsHTML()}
       ${!DB.tabetan.shops.length
         ? `<p class="mini muted mt-s">タベタンのデータが読み込まれていません。設定タブから読み込んでください。</p>`
         : !all.length
@@ -194,10 +194,10 @@ function gourmetPanelHTML(){
     </div>`;
 }
 
-/** 検索結果に実際に出てきたジャンルだけを絞り込みチップとして出す */
-function gourmetGenreChipsHTML(all){
-  const presentIds = [...new Set(all.flatMap(x => x.shop.genres || []))];
-  const genres = DB.tabetan.genres.filter(g => presentIds.includes(g.id));
+/** ジャンル絞り込みチップ。半径を変えるたびに選択肢が出たり消えたりして分かりにくかったため、
+    現在の検索結果に限らず、タベタンに登録済みの全ジャンルを常に表示する */
+function gourmetGenreChipsHTML(){
+  const genres = DB.tabetan.genres;
   if(!genres.length) return '';
   return `
     <div class="chips mt-s">
