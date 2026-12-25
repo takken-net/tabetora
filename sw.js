@@ -10,8 +10,8 @@
 
    ■ 直したのに反映されないときは CACHE の版を上げてください。
    ============================================================ */
-const CACHE = 'tabetora-v14';
-const V = 14;
+const CACHE = 'tabetora-v15';
+const V = 15;
 
 const SHELL = [
   './',

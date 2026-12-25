@@ -13,6 +13,13 @@ const ROUTE_MODES = [
 ];
 const routeModeOf = id => ROUTE_MODES.find(m => m.id === id);
 
+const TIME_OPTIONS = [
+  { minutes:30,  label:'30分' },
+  { minutes:60,  label:'1時間' },
+  { minutes:180, label:'3時間' },
+  { minutes:600, label:'それ以上' },
+];
+
 let SUG = {
   moods: [],
   mode: 'WALK',
@@ -48,6 +55,7 @@ function toggleSugMood(id){
   render();
 }
 function setSugMode(id){ SUG.mode = id; render(); }
+function setSugMinutes(m){ SUG.minutes = m; render(); }
 function setSugSort(by){ SUG.sortBy = by; render(); }
 function clearOrigin(){ SUG.origin = null; render(); }
 
@@ -84,7 +92,6 @@ async function geocodeOriginFromText(){
 async function runSuggest(){
   if(!SUG.origin){ alert('出発地点を設定してください'); return; }
   if(!DB.settings.apiKey){ alert('設定タブでAPIキーを入れてください'); return; }
-  SUG.minutes = Math.max(1, num(($('#sug-minutes')||{}).value || SUG.minutes));
   if(quotaLeft() <= 0){ alert('本日のAPI取得上限に達しました'); return; }
 
   const pool = DB.spots.filter(sp => !SUG.moods.length || sp.moods.some(m => SUG.moods.includes(m)));
@@ -134,7 +141,7 @@ function suggestHTML(){
       <h2>行き先を提案</h2>
 
       <label class="lbl">気分タグ<span class="mini muted">（空なら全件対象）</span></label>
-      <div class="chips">
+      <div class="chips mood-grid">
         ${MOODS.map(m => `
           <button class="chip ${SUG.moods.includes(m.id)?'on':''}" onclick="toggleSugMood('${m.id}')">
             ${m.emoji} ${esc(m.label)}
@@ -142,18 +149,14 @@ function suggestHTML(){
       </div>
 
       <label class="lbl mt">出発地点</label>
-      ${SUG.origin ? `
-        <div class="note">
-          <p class="mini">📍 ${esc(SUG.origin.label)}</p>
-          <button class="btn mt-s" onclick="clearOrigin()">変更する</button>
-        </div>` : `
-        <div class="row gap">
-          <button class="btn" onclick="useCurrentLocation()">現在地を使う</button>
-        </div>
-        <div class="row gap mt-s">
-          <input id="sug-origin-text" class="fld grow" type="text" placeholder="地名・駅名・住所など">
-          <button class="btn" onclick="geocodeOriginFromText()">設定</button>
-        </div>`}
+      <div class="row gap">
+        <button class="btn" onclick="useCurrentLocation()" title="現在地を使う">📍</button>
+        <input id="sug-origin-text" class="fld grow" type="text" placeholder="地名・駅名・住所など"
+               value="${SUG.origin && SUG.origin.label !== '現在地' ? esc(SUG.origin.label) : ''}">
+        <button class="btn" onclick="geocodeOriginFromText()">設定</button>
+        ${SUG.origin ? `<button class="btn" onclick="clearOrigin()" title="クリア">✕</button>` : ''}
+      </div>
+      ${SUG.origin ? `<p class="mini muted mt-s">📍 ${esc(SUG.origin.label)} を使用中</p>` : ''}
 
       <label class="lbl mt">移動手段</label>
       <div class="chips">
@@ -161,8 +164,11 @@ function suggestHTML(){
           <button class="chip ${SUG.mode===m.id?'on':''}" onclick="setSugMode('${m.id}')">${m.emoji} ${esc(m.label)}</button>`).join('')}
       </div>
 
-      <label class="lbl mt">使える時間(分)</label>
-      <input id="sug-minutes" class="fld" type="number" min="1" step="10" value="${num(SUG.minutes)}">
+      <label class="lbl mt">使える時間</label>
+      <div class="chips">
+        ${TIME_OPTIONS.map(t => `
+          <button class="chip ${SUG.minutes===t.minutes?'on':''}" onclick="setSugMinutes(${t.minutes})">${esc(t.label)}</button>`).join('')}
+      </div>
 
       <button class="pri mt grow" onclick="runSuggest()" ${SUG.busy?'disabled':''}>
         ${SUG.busy ? '検索中…' : '提案する'}
