@@ -17,7 +17,8 @@ const TIME_OPTIONS = [
   { minutes:30,  label:'30分' },
   { minutes:60,  label:'1時間' },
   { minutes:180, label:'3時間' },
-  { minutes:600, label:'それ以上' },
+  { minutes:360, label:'6時間' },
+  { minutes:900, label:'それ以上' },
 ];
 
 let SUG = {

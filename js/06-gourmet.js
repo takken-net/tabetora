@@ -153,7 +153,7 @@ function runGourmetSearchRoute(){
 
 function gourmetPanelHTML(){
   if(GOURMET.busy){
-    return `<div class="note mt" id="gourmet-panel"><p class="mini muted">ルートを取得中…</p></div>`;
+    return `<div class="note note-gourmet mt" id="gourmet-panel"><p class="mini muted">ルートを取得中…</p></div>`;
   }
   if(!GOURMET.centers.length) return '';
   const all = GOURMET.results || [];
@@ -167,7 +167,7 @@ function gourmetPanelHTML(){
         ? `🍴 ${esc(GOURMET.centers[0].label)} 周辺のグルメ`
         : `🍴 本日のリスト(${GOURMET.centers.length}地点)周辺のグルメ`);
   return `
-    <div class="note mt" id="gourmet-panel">
+    <div class="note note-gourmet mt" id="gourmet-panel">
       <div class="row between">
         <h3>${title}</h3>
         <button class="btn" onclick="closeGourmet()">閉じる</button>
