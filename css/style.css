@@ -71,6 +71,7 @@ textarea.fld{resize:vertical;}
   color:var(--fg); font-size:.88rem; cursor:pointer;
 }
 .btn.danger{color:var(--danger); border-color:#e2bdb3;}
+.btn.active{background:var(--accent); border-color:var(--accent); color:#fff;}
 .btn.file{position:relative; overflow:hidden; display:inline-block;}
 .pri{
   padding:11px 16px; border-radius:10px; border:none; background:var(--pri); color:#fff;

@@ -150,7 +150,7 @@ function suggestHTML(){
 
       <label class="lbl mt">出発地点</label>
       <div class="row gap">
-        <button class="btn" onclick="useCurrentLocation()" title="現在地を使う">📍</button>
+        <button class="btn ${SUG.origin && SUG.origin.label === '現在地' ? 'active' : ''}" onclick="useCurrentLocation()" title="現在地を使う">📍</button>
         <input id="sug-origin-text" class="fld grow" type="text" placeholder="地名・駅名・住所など"
                value="${SUG.origin && SUG.origin.label !== '現在地' ? esc(SUG.origin.label) : ''}">
         <button class="btn" onclick="geocodeOriginFromText()">設定</button>
