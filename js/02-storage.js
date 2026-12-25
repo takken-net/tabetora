@@ -11,7 +11,7 @@ const MOODS = [
   { id:'heal',    label:'癒し・のんびり',   emoji:'🌿' },
   { id:'wild',    label:'非日常・アクティブ', emoji:'⚡' },
   { id:'scenic',  label:'映え・観光',       emoji:'📸' },
-  { id:'gourmet', label:'グルメスポット',   emoji:'🍽️' },
+  { id:'gourmet', label:'グルメ',           emoji:'🍽️' },
   { id:'hidden',  label:'穴場・ディープ',   emoji:'🕵️' },
 ];
 const moodOf = id => MOODS.find(m => m.id === id);
