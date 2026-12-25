@@ -85,9 +85,8 @@ textarea.fld{resize:vertical;}
   font-size:.82rem; cursor:pointer; color:var(--fg);
 }
 .chip.on{background:var(--accent); border-color:var(--accent); color:#fff;}
-.mood-grid{display:grid; grid-template-columns:repeat(2,1fr);}
-.mood-grid .chip{width:100%; text-align:center; font-size:.78rem; padding:7px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.mood-grid .chip:last-child:nth-child(odd){grid-column:1 / -1;}
+.mood-row{flex-wrap:nowrap;}
+.mood-row .chip{flex:1; min-width:0; text-align:center; font-size:.78rem; padding:7px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .mini-chip{padding:3px 8px; font-size:.72rem; cursor:default; background:#f1ece2;}
 
 .stars{display:inline-flex; gap:2px;}

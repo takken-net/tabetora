@@ -49,6 +49,14 @@ function movePlanItem(id, dir){
 }
 function removePlanItem(id){ PLAN.items = PLAN.items.filter(x => x !== id); render(); }
 
+/** 気分タグを指定したidの並びだけ描画する（2行レイアウトの行分け用） */
+function moodChipsHTML(ids){
+  return ids.map(id => moodOf(id)).filter(Boolean).map(m => `
+    <button class="chip ${SUG.moods.includes(m.id)?'on':''}" onclick="toggleSugMood('${m.id}')">
+      ${m.emoji} ${esc(m.label)}
+    </button>`).join('');
+}
+
 function toggleSugMood(id){
   const i = SUG.moods.indexOf(id);
   if(i >= 0) SUG.moods.splice(i,1); else SUG.moods.push(id);
@@ -141,12 +149,8 @@ function suggestHTML(){
       <h2>行き先を提案</h2>
 
       <label class="lbl">気分タグ<span class="mini muted">（空なら全件対象）</span></label>
-      <div class="chips mood-grid">
-        ${MOODS.map(m => `
-          <button class="chip ${SUG.moods.includes(m.id)?'on':''}" onclick="toggleSugMood('${m.id}')">
-            ${m.emoji} ${esc(m.label)}
-          </button>`).join('')}
-      </div>
+      <div class="chips mood-row">${moodChipsHTML(['heal','wild'])}</div>
+      <div class="chips mood-row mt-s">${moodChipsHTML(['scenic','gourmet','hidden'])}</div>
 
       <label class="lbl mt">出発地点</label>
       <div class="row gap">
