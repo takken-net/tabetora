@@ -204,7 +204,11 @@ function addFormHTML(){
       </div>
 
       ${FORM_CANDS && FORM_CANDS.length ? candidatesHTML(FORM_CANDS) : ''}
-      ${!FORM_CANDS && sp.lat != null ? `<p class="mini mt-s">📍 ${esc(sp.addr || sp.typeJa || '')}</p>` : ''}
+      ${!FORM_CANDS && sp.lat != null ? `
+        <div class="row between mt-s">
+          <p class="mini">📍 ${esc(sp.addr || sp.typeJa || '')}</p>
+          <button class="btn" onclick="saveForm()">保存</button>
+        </div>` : ''}
       ${!FORM_CANDS && sp.status === 'failed' ? `<p class="mini ng mt-s">見つかりませんでした。名称を変えて再検索するか、位置情報なしで登録できます。</p>` : ''}
 
       <label class="lbl mt">出典</label>
