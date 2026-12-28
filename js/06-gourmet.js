@@ -18,6 +18,7 @@ let GOURMET = {
   results: null,
   busy: false,
   genreFilter: [],       // 選択中のタベタンジャンルid（空＝絞り込みなし）
+  minRating: 0,          // タベタンのMy評価でのしぼり込み（0＝絞り込みなし）
 };
 
 function toggleGourmetGenre(id){
@@ -25,6 +26,14 @@ function toggleGourmetGenre(id){
   if(i >= 0) GOURMET.genreFilter.splice(i, 1); else GOURMET.genreFilter.push(id);
   render();
 }
+
+const GOURMET_RATING_OPTIONS = [
+  { val:0, label:'すべて' },
+  { val:3, label:'★3以上' },
+  { val:4, label:'★4以上' },
+  { val:5, label:'★5' },
+];
+function setGourmetMinRating(n){ GOURMET.minRating = num(n); render(); }
 
 /** 候補1件ぶんの「グルメを探す」（目的地の周辺・半径検索） */
 function searchGourmetAround(spotId){
@@ -103,7 +112,7 @@ function setGourmetRadiusStep(idx){
 
 function closeGourmet(){
   GOURMET.centers = []; GOURMET.routePoints = null; GOURMET.results = null; GOURMET.mode = 'radius';
-  GOURMET.genreFilter = [];
+  GOURMET.genreFilter = []; GOURMET.minRating = 0;
   render();
 }
 
@@ -157,9 +166,9 @@ function gourmetPanelHTML(){
   }
   if(!GOURMET.centers.length) return '';
   const all = GOURMET.results || [];
-  const list = GOURMET.genreFilter.length
-    ? all.filter(x => (x.shop.genres || []).some(g => GOURMET.genreFilter.includes(g)))
-    : all;
+  const list = all
+    .filter(x => !GOURMET.genreFilter.length || (x.shop.genres || []).some(g => GOURMET.genreFilter.includes(g)))
+    .filter(x => !GOURMET.minRating || num(x.shop.myRate) >= GOURMET.minRating);
   const isRoute = GOURMET.mode === 'route';
   const title = isRoute
     ? `🍴 本日のルート沿いのグルメ`
@@ -181,12 +190,13 @@ function gourmetPanelHTML(){
         <span class="mini radius-slider-val">${formatRadiusKm(GOURMET.radiusKm)}</span>
       </div>
       ${gourmetGenreChipsHTML()}
+      ${gourmetRatingChipsHTML()}
       ${!DB.tabetan.shops.length
         ? `<p class="mini muted mt-s">タベタンのデータが読み込まれていません。設定タブから読み込んでください。</p>`
         : !all.length
           ? `<p class="mini muted mt-s">${isRoute ? '判定幅' : '半径'}内にお店が見つかりませんでした。数値を広げてみてください。</p>`
           : !list.length
-            ? `<p class="mini muted mt-s">選択したジャンルに合うお店はありませんでした。</p>`
+            ? `<p class="mini muted mt-s">選択した条件に合うお店はありませんでした。</p>`
             : ''}
       <div class="cards mt-s">
         ${list.map(gourmetCardHTML).join('')}
@@ -204,6 +214,18 @@ function gourmetGenreChipsHTML(){
       ${genres.map(g => `
         <button class="chip ${GOURMET.genreFilter.includes(g.id)?'on':''}" onclick="toggleGourmetGenre('${g.id}')">
           ${g.icon || ''} ${esc(g.label)}
+        </button>`).join('')}
+    </div>`;
+}
+
+/** タベタンのMy評価（お店ごとに自分でつけた評価）での絞り込みチップ */
+function gourmetRatingChipsHTML(){
+  return `
+    <label class="mini muted mt-s" style="display:block">My評価でしぼり込み</label>
+    <div class="chips mt-s">
+      ${GOURMET_RATING_OPTIONS.map(o => `
+        <button class="chip ${GOURMET.minRating===o.val?'on':''}" onclick="setGourmetMinRating(${o.val})">
+          ${esc(o.label)}
         </button>`).join('')}
     </div>`;
 }
