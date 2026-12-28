@@ -243,9 +243,12 @@ function candidatesHTML(cands){
     <div class="note mt-s">
       <p class="mini">候補が複数あります。正しいものを選んでください。</p>
       ${cands.map((c,i) => `
-        <button class="cand" onclick="chooseFormCand(${i})">
-          <b>${esc(c.name)}</b><br><span class="mini muted">${esc(c.addr)}</span>
-        </button>`).join('')}
+        <div class="cand-row">
+          <button class="cand" onclick="chooseFormCand(${i})">
+            <b>${esc(c.name)}</b><br><span class="mini muted">${esc(c.addr)}</span>
+          </button>
+          <button class="btn" onclick="chooseFormCandAndSave(${i})">保存</button>
+        </div>`).join('')}
       <button class="btn mt-s" onclick="clearFormCands()">どれでもない（位置情報なしで登録）</button>
     </div>`;
 }
@@ -277,6 +280,13 @@ function chooseFormCand(i){
   render(); toast('確定しました');
 }
 function clearFormCands(){ FORM_CANDS = null; FORM.status = 'manual'; render(); }
+
+/** 候補を選ぶと同時に、名称・出典・メモなど残りの入力内容ごと保存する */
+function chooseFormCandAndSave(i){
+  const c = FORM_CANDS && FORM_CANDS[num(i)]; if(!c) return;
+  applyPlaceToSpot(FORM, c); FORM_CANDS = null;
+  saveForm();
+}
 
 function toggleMood(id){
   const i = FORM.moods.indexOf(id);

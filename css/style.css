@@ -106,6 +106,8 @@ textarea.fld{resize:vertical;}
   display:block; width:100%; text-align:left; margin:6px 0; padding:8px 10px;
   border:1px solid var(--border); border-radius:8px; background:#fff; cursor:pointer;
 }
+.cand-row{display:flex; gap:6px; align-items:stretch; margin:6px 0;}
+.cand-row .cand{margin:0; flex:1; min-width:0;}
 
 #toast{
   position:fixed; left:50%; bottom:76px; transform:translateX(-50%) translateY(10px);
